@@ -21,3 +21,26 @@ export async function getWatchtowerStatus(
     typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
   ) as WatchtowerStatus
 }
+
+const MIN_INTERVAL_MS = 15 * 60 * 1000
+const lastRefresh = new Map<number, number>()
+
+/** Refresh every account. Skip an account called in the last 15 minutes. */
+export async function refreshWatchtowerAccounts(): Promise<void> {
+  try {
+    const accountIds = await BackendRemote.rpc.getAllAccountIds()
+    const now = Date.now()
+    for (const accountId of accountIds) {
+      const previous = lastRefresh.get(accountId) ?? 0
+      if (now - previous < MIN_INTERVAL_MS) continue
+      lastRefresh.set(accountId, now)
+      try {
+        await getWatchtowerStatus(accountId)
+      } catch (error) {
+        console.error('privitty_wt_status failed', error)
+      }
+    }
+  } catch (error) {
+    console.error('Watchtower status refresh failed', error)
+  }
+}

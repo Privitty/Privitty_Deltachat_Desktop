@@ -6,7 +6,10 @@ import ConnectWatchtowerScreen, {
 import { runtime } from '@deltachat-desktop/runtime-interface'
 import { BackendRemote, onDCEvent } from '../backend-com'
 import { privittyStore } from '../privitty/privittyStore'
-import { getWatchtowerStatus } from '../privitty/watchtowerStatus'
+import {
+  getWatchtowerStatus,
+  refreshWatchtowerAccounts,
+} from '../privitty/watchtowerStatus'
 
 /**
  * PrivittyChatContext — orchestrates detection and populates privittyStore.
@@ -234,12 +237,20 @@ export function PrivittyChatProvider({
   }, [])
 
   useEffect(() => {
-    if (accountId == null) return
-    // Uploads the SecureJoin invite if chat configure succeeded and the
-    // previous confirm never stored it. The composer hook only runs this
-    // after a chat is opened.
-    void getWatchtowerStatus(accountId).catch(() => {})
-  }, [accountId])
+    // Refresh Watchtower for every account on start, window focus, and hourly.
+    void refreshWatchtowerAccounts()
+    const onFocus = () => {
+      void refreshWatchtowerAccounts()
+    }
+    window.addEventListener('focus', onFocus)
+    const interval = window.setInterval(() => {
+      void refreshWatchtowerAccounts()
+    }, 60 * 60 * 1000)
+    return () => {
+      window.removeEventListener('focus', onFocus)
+      window.clearInterval(interval)
+    }
+  }, [])
 
   useEffect(() => {
     if (accountId == null) return
