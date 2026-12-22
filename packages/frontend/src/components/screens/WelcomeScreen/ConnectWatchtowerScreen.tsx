@@ -18,7 +18,7 @@ import useTranslationFunction from '../../../hooks/useTranslationFunction'
 
 import styles from './styles.module.scss'
 
-type Phase = 'link' | 'code' | 'done' | 'error'
+type Phase = 'link' | 'code' | 'done' | 'error' | 'replace'
 
 type ConfirmBody = {
   status: 'enrolled' | 'blocked'
@@ -196,7 +196,7 @@ export default function ConnectWatchtowerScreen({
     return parseJson(raw) as ConfirmBody
   }
 
-  async function confirm() {
+  async function confirm(replace = false) {
     const name = displayname.trim()
     if (!name) {
       setHint(tx('please_enter_name'))
@@ -221,7 +221,9 @@ export default function ConnectWatchtowerScreen({
         'selfavatar',
         profilePicture
       )
-      const wrapping = await runtime.getWatchtowerWrappingKey()
+      const wrapping = replace
+        ? await runtime.replaceWatchtowerWrappingKey()
+        : await runtime.getWatchtowerWrappingKey()
       const body = await requestConfirm(wrapping)
       logEnroll('confirm done', body)
       // Cores before the display-name fix overwrite it with the chat
@@ -256,6 +258,13 @@ export default function ConnectWatchtowerScreen({
       /* ignore-console-log */
       console.error('[watchtower-enroll] confirm failed', text, error)
       logEnroll('confirm failed', text)
+      if (!replace && text.includes('unavailable')) {
+        setHint(
+          "This device's saved Watchtower key can't be opened. Try again after restarting the device. Reconnecting replaces the key, and other accounts connected on this device will have to reconnect too."
+        )
+        setPhase('replace')
+        return
+      }
       setHint(text)
       setPhase('error')
     }
@@ -274,7 +283,7 @@ export default function ConnectWatchtowerScreen({
             {hint}
           </p>
         </DialogContent>
-        {phase !== 'code' && phase !== 'done' && (
+        {phase !== 'code' && phase !== 'done' && phase !== 'replace' && (
           <div className={styles.qrReaderWrap}>
             <QrReader
               onScanSuccess={data => void onScan(data)}
@@ -283,7 +292,7 @@ export default function ConnectWatchtowerScreen({
           </div>
         )}
         <DialogContent>
-          {phase !== 'done' && (
+          {phase !== 'done' && phase !== 'replace' && (
             <DeltaInput
               id='watchtower-enroll-link'
               label='Invite link'
@@ -334,7 +343,7 @@ export default function ConnectWatchtowerScreen({
       <DialogFooter>
         <FooterActions>
           <FooterActionButton onClick={onBack}>Back</FooterActionButton>
-          {phase !== 'done' && phase !== 'code' && (
+          {phase !== 'done' && phase !== 'code' && phase !== 'replace' && (
             <FooterActionButton styling='primary' onClick={() => void start()}>
               Send email code
             </FooterActionButton>
@@ -346,6 +355,24 @@ export default function ConnectWatchtowerScreen({
             >
               Confirm
             </FooterActionButton>
+          )}
+          {phase === 'replace' && (
+            <>
+              <FooterActionButton
+                onClick={() => {
+                  setHint('Enter the code from your email.')
+                  setPhase('code')
+                }}
+              >
+                Cancel
+              </FooterActionButton>
+              <FooterActionButton
+                styling='primary'
+                onClick={() => void confirm(true)}
+              >
+                Replace and reconnect
+              </FooterActionButton>
+            </>
           )}
           {phase === 'done' && (
             <FooterActionButton styling='primary' onClick={onDone}>

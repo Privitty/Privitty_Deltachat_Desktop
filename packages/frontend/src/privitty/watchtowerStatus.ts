@@ -10,7 +10,9 @@ export type WatchtowerStatus = Record<string, unknown> & {
 export async function getWatchtowerStatus(
   accountId: number
 ): Promise<WatchtowerStatus> {
-  const wrapping = await runtime.getWatchtowerWrappingKey().catch(() => null)
+  const wrapping = await runtime
+    .getExistingWatchtowerWrappingKey()
+    .catch(() => null)
   const raw = await BackendRemote.transport.request('privitty_wt_status', [
     accountId,
     wrapping,

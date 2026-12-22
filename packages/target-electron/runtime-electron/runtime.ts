@@ -164,6 +164,14 @@ class ElectronRuntime implements Runtime {
     return ipcBackend.invoke('watchtower-wrapping-key')
   }
 
+  getExistingWatchtowerWrappingKey(): Promise<string | null> {
+    return ipcBackend.invoke('watchtower-wrapping-key-existing')
+  }
+
+  replaceWatchtowerWrappingKey(): Promise<string> {
+    return ipcBackend.invoke('watchtower-wrapping-key-replace')
+  }
+
   onDrop: DropListener | null = null
   setDropListener(onDrop: DropListener | null) {
     this.onDrop = onDrop

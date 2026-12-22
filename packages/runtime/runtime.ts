@@ -64,8 +64,12 @@ export interface Runtime {
    * Returns a cleanup/unsubscribe function (suitable for useEffect returns).
    */
   onPrivittyServerReady(callback: () => void): () => void
-  /** 32-byte wrapping key, base64. Electron reads it from the OS keychain. */
+  /** 32-byte wrapping key, base64. Electron reads it from the OS keychain. Creates one if none exists. */
   getWatchtowerWrappingKey(): Promise<string>
+  /** The stored wrapping key, or null when none exists. Never creates one. */
+  getExistingWatchtowerWrappingKey(): Promise<string | null>
+  /** Keep the old wrapping key and store a new one. Call only after the user confirms. */
+  replaceWatchtowerWrappingKey(): Promise<string>
   checkFileExists(filePath: string): Promise<boolean>
   /**
    * Read a local file into memory as raw bytes.

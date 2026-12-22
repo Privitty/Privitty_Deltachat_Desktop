@@ -132,6 +132,17 @@ class BrowserRuntime implements Runtime {
     return Promise.resolve(key)
   }
 
+  getExistingWatchtowerWrappingKey(): Promise<string | null> {
+    return Promise.resolve(localStorage.getItem('watchtower-wrapping'))
+  }
+
+  replaceWatchtowerWrappingKey(): Promise<string> {
+    const existing = localStorage.getItem('watchtower-wrapping')
+    if (existing) localStorage.setItem('watchtower-wrapping-old', existing)
+    localStorage.removeItem('watchtower-wrapping')
+    return this.getWatchtowerWrappingKey()
+  }
+
   checkFileExists(_filePath: string): Promise<boolean> {
     return Promise.resolve(false)
   }

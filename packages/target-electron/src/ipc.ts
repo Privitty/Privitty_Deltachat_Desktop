@@ -1,4 +1,4 @@
-import { copyFile, readFile, writeFile, mkdir, rm } from 'fs/promises'
+import { copyFile, writeFile, mkdir, rm } from 'fs/promises'
 import {
   app as rawApp,
   clipboard,
@@ -24,8 +24,6 @@ import { platform } from 'os'
 import { existsSync } from 'fs'
 import { versions } from 'process'
 import { fileURLToPath } from 'url'
-import { randomBytes } from 'crypto'
-
 import { getLogger } from '../../shared/logger.js'
 import {
   getDraftTempDir,
@@ -39,6 +37,7 @@ import * as mainWindow from '../../frontend/src/components/windows/main.js'
 import { openHelpWindow } from '../../frontend/src/components/windows/help.js'
 import { DesktopSettings } from './desktop_settings.js'
 import { getConfigPath } from './application-constants.js'
+import { createWatchtowerKeyStore } from './watchtower-key.js'
 import { DesktopSettingsType, RuntimeInfo } from '../../shared/shared-types.js'
 import { set_has_unread, updateTrayIcon } from './tray.js'
 import { openHtmlEmailWindow } from '../../frontend/src/components/windows/html_email.js'
@@ -283,20 +282,26 @@ export async function init(cwd: string, logHandler: LogHandler) {
     return false
   })
 
+  const watchtowerKeys = createWatchtowerKeyStore(
+    safeStorage,
+    join(getConfigPath(), 'watchtower-wrapping.bin')
+  )
+  if (
+    platform() === 'linux' &&
+    safeStorage.getSelectedStorageBackend() === 'basic_text'
+  ) {
+    log.warn(
+      'the desktop keyring is not available; the Watchtower key is weakly protected'
+    )
+  }
   ipcMain.handle('watchtower-wrapping-key', async () => {
-    if (!safeStorage.isEncryptionAvailable()) {
-      throw new Error('The OS keychain is not available')
-    }
-    const file = join(getConfigPath(), 'watchtower-wrapping.bin')
-    try {
-      const sealed = await readFile(file)
-      return safeStorage.decryptString(sealed)
-    } catch {
-      const key = randomBytes(32).toString('base64')
-      await mkdir(getConfigPath(), { recursive: true })
-      await writeFile(file, safeStorage.encryptString(key))
-      return key
-    }
+    return watchtowerKeys.getOrCreate()
+  })
+  ipcMain.handle('watchtower-wrapping-key-existing', async () => {
+    return watchtowerKeys.existing()
+  })
+  ipcMain.handle('watchtower-wrapping-key-replace', async () => {
+    return watchtowerKeys.replace()
   })
 
   ipcMain.handle('get-desktop-settings', async _ev => {
