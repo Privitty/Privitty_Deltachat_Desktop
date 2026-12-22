@@ -398,7 +398,9 @@ export function WatchtowerStatusBody({
     expires > 0
       ? `${new Date(expires * 1000).toLocaleString()} (${days} days left)`
       : '—'
-  const renewed = String(status.last_renewal ?? 'Not reported')
+  const renewedAt = Number(status.last_renewal ?? 0)
+  const renewed =
+    renewedAt > 0 ? new Date(renewedAt * 1000).toLocaleString() : 'Not reported'
   return (
     <div>
       <div className={styles.statusField}>

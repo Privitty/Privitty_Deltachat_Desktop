@@ -19,8 +19,14 @@ export default function WatchtowerAccessEnded({ reason }: { reason: string }) {
       }}
     >
       <h1>Access ended</h1>
-      <p>Reason: {reason || 'invalid'}</p>
-      <p>Contact your organisation administrator.</p>
+      {reason === 'certificate_expired' ? (
+        <p>This device's certificate has expired. Connect to Watchtower again.</p>
+      ) : (
+        <>
+          <p>Reason: {reason || 'invalid'}</p>
+          <p>Contact your organisation administrator.</p>
+        </>
+      )}
     </div>
   )
 }
