@@ -401,6 +401,7 @@ export function WatchtowerStatusBody({
   const renewedAt = Number(status.last_renewal ?? 0)
   const renewed =
     renewedAt > 0 ? new Date(renewedAt * 1000).toLocaleString() : 'Not reported'
+  const storage = String(status.key_storage ?? 'software')
   return (
     <div>
       <div className={styles.statusField}>
@@ -415,6 +416,24 @@ export function WatchtowerStatusBody({
         <div className={styles.statusLabel}>Last renewal</div>
         <div className={styles.statusValue}>{renewed}</div>
       </div>
+      <div className={styles.statusField}>
+        <div className={styles.statusLabel}>Device key</div>
+        <div className={styles.statusValue}>{deviceKeyText(storage)}</div>
+      </div>
     </div>
   )
+}
+
+function deviceKeyText(storage: string): string {
+  switch (storage) {
+    case 'android-strongbox':
+    case 'android-tee':
+    case 'secure-enclave':
+    case 'windows-tpm':
+      return "Protected by this device's hardware"
+    case 'android-software':
+      return 'Protected by Android'
+    default:
+      return 'Encrypted file'
+  }
 }
