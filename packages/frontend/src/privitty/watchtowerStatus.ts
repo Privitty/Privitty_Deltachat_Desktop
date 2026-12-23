@@ -1,5 +1,8 @@
 import { runtime } from '@deltachat-desktop/runtime-interface'
+import { getLogger } from '../../../shared/logger'
 import { BackendRemote } from '../backend-com'
+
+const log = getLogger('renderer/privitty/watchtowerStatus')
 
 export type WatchtowerStatus = Record<string, unknown> & {
   status?: string
@@ -37,10 +40,16 @@ export async function refreshWatchtowerAccounts(): Promise<void> {
       try {
         await getWatchtowerStatus(accountId)
       } catch (error) {
-        console.error('privitty_wt_status failed', error)
+        log.error(
+          'privitty_wt_status failed',
+          error instanceof Error ? error.message : 'unknown error'
+        )
       }
     }
   } catch (error) {
-    console.error('Watchtower status refresh failed', error)
+    log.error(
+      'Watchtower status refresh failed',
+      error instanceof Error ? error.message : 'unknown error'
+    )
   }
 }

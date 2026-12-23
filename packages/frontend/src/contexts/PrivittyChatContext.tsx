@@ -243,9 +243,12 @@ export function PrivittyChatProvider({
       void refreshWatchtowerAccounts()
     }
     window.addEventListener('focus', onFocus)
-    const interval = window.setInterval(() => {
-      void refreshWatchtowerAccounts()
-    }, 60 * 60 * 1000)
+    const interval = window.setInterval(
+      () => {
+        void refreshWatchtowerAccounts()
+      },
+      60 * 60 * 1000
+    )
     return () => {
       window.removeEventListener('focus', onFocus)
       window.clearInterval(interval)

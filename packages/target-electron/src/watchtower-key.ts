@@ -1,12 +1,5 @@
 import { randomBytes } from 'crypto'
-import {
-  link,
-  mkdir,
-  readFile,
-  rename,
-  unlink,
-  writeFile,
-} from 'fs/promises'
+import { link, mkdir, readFile, rename, unlink, writeFile } from 'fs/promises'
 import { dirname } from 'path'
 
 /** The wrapping key could not be read. The stored file was left unchanged. */
